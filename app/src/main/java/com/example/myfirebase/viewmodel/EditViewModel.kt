@@ -23,18 +23,35 @@ class EditViewModel(
     var uiStateSiswa by mutableStateOf(UIStateSiswa())
         private set
 
+    /* Pesan kegagalan terakhir, ditampilkan sebagai dialog di layar edit */
+    var pesanError by mutableStateOf<String?>(null)
+        private set
+
+    fun clearPesanError() {
+        pesanError = null
+    }
+
     private val idSiswa: Long? =
         savedStateHandle.get<String>(DestinasiEdit.itemIdArg)?.toLongOrNull()
 
     init {
-        if (idSiswa != null) viewModelScope.launch {
-            val siswa = try {
-                repositorySiswa.getSatuSiswa(idSiswa)
-            } catch (e: Exception) {
-                null
-            }
-            if (siswa != null) {
-                uiStateSiswa = siswa.toUiStateSiswa(true)
+        if (idSiswa == null) {
+            pesanError = "Id siswa tidak valid"
+        } else {
+            viewModelScope.launch {
+                try {
+                    val siswa = repositorySiswa.getSatuSiswa(idSiswa)
+                    if (siswa != null) {
+                        uiStateSiswa = siswa.toUiStateSiswa(true)
+                    } else {
+                        pesanError = "Data siswa tidak ditemukan di Firestore"
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    println("Gagal ambil data siswa : ${e.message}")
+                    pesanError = "Gagal memuat data: ${e.message}"
+                }
             }
         }
     }
@@ -60,11 +77,17 @@ class EditViewModel(
         sedangMenyimpan = true
         uiStateSiswa = uiStateSiswa.copy(isEntryValid = false)
         return try {
-            repositorySiswa.editSatuSiswa(idSiswa, uiStateSiswa.detailSiswa.toDataSiswa())
-            true
+            val berhasil = repositorySiswa.editSatuSiswa(idSiswa, uiStateSiswa.detailSiswa.toDataSiswa())
+            if (!berhasil) {
+                pesanError = "Data siswa tidak ditemukan di Firestore"
+                uiStateSiswa = uiStateSiswa.copy(isEntryValid = true)
+            }
+            berhasil
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            println("Gagal simpan perubahan : ${e.message}")
+            pesanError = "Gagal menyimpan perubahan: ${e.message}"
             uiStateSiswa = uiStateSiswa.copy(isEntryValid = true)
             false
         } finally {
