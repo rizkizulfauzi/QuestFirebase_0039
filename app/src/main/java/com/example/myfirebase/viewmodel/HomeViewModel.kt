@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.myfirebase.modeldata.Siswa
 import com.example.myfirebase.repositori.RepositorySiswa
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -28,10 +29,13 @@ class HomeViewModel(private val repositorySiswa: RepositorySiswa): ViewModel() {
             statusUiSiswa = StatusUiSiswa.Loading
             statusUiSiswa = try {
                 StatusUiSiswa.Success(repositorySiswa.getDataSiswa())
-            }catch (e: IOException){
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: IOException){
+                println("Koneksi bermasalah saat memuat data siswa : ${e.message}")
                 StatusUiSiswa.Error
-            }
-            catch (e:Exception){
+            } catch (e: Exception){
+                println("Gagal memuat data siswa : ${e.message}")
                 StatusUiSiswa.Error
             }
         }
