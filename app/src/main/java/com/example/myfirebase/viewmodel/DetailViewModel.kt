@@ -57,7 +57,8 @@ class DetailViewModel(
     }
 
     /* Fungsi untuk menghapus data siswa. Mengembalikan true kalau berhasil */
-    private var sedangMenghapus = false
+    var sedangMenghapus by mutableStateOf(false)
+        private set
 
     suspend fun hapusSatuSiswa(): Boolean {
         if (sedangMenghapus || idSiswa == null) return false

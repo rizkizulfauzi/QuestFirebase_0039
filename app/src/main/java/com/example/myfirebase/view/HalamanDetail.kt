@@ -104,6 +104,7 @@ fun DetailSiswaScreen(
 
             is StatusUIDetail.Success -> BodyDetailSiswa(
                 siswa = status.satusiswa,
+                sedangMenghapus = viewModel.sedangMenghapus,
                 onDelete = {
                     coroutineScope.launch {
                         if (viewModel.hapusSatuSiswa()) {
@@ -121,7 +122,8 @@ fun DetailSiswaScreen(
 fun BodyDetailSiswa(
     siswa: Siswa,
     onDelete: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    sedangMenghapus: Boolean = false
 ) {
     var deleteConfirmationRequired by rememberSaveable { mutableStateOf(false) }
     Column(
@@ -134,10 +136,14 @@ fun BodyDetailSiswa(
         )
         OutlinedButton(
             onClick = { deleteConfirmationRequired = true },
+            enabled = !sedangMenghapus,
             shape = MaterialTheme.shapes.small,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text(stringResource(R.string.delete))
+            Text(
+                if (sedangMenghapus) stringResource(R.string.menghapus)
+                else stringResource(R.string.delete)
+            )
         }
         if (deleteConfirmationRequired) {
             DeleteConfirmationDialog(
