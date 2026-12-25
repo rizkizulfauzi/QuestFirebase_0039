@@ -28,12 +28,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import android.widget.Toast
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.myfirebase.R
 import com.example.myfirebase.modeldata.Siswa
@@ -53,9 +53,17 @@ fun DetailSiswaScreen(
     viewModel: DetailViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val pesanGagal = stringResource(R.string.gagal_hapus)
     val status = viewModel.statusUIDetail
+
+    viewModel.pesanError?.let { pesan ->
+        DialogPesanError(pesan = pesan, onDismiss = viewModel::clearPesanError)
+    }
+
+    /* Segarkan data saat kembali dari layar edit supaya tampilan tidak basi */
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        viewModel.getSatuSiswa()
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = {
@@ -100,8 +108,6 @@ fun DetailSiswaScreen(
                     coroutineScope.launch {
                         if (viewModel.hapusSatuSiswa()) {
                             onDeleted()
-                        } else {
-                            Toast.makeText(context, pesanGagal, Toast.LENGTH_SHORT).show()
                         }
                     }
                 },
@@ -197,7 +203,7 @@ private fun DeleteConfirmationDialog(
     modifier: Modifier = Modifier
 ) {
     AlertDialog(
-        onDismissRequest = { },
+        onDismissRequest = onDeleteCancel,
         title = { Text(stringResource(R.string.attention)) },
         text = { Text(stringResource(R.string.tanya)) },
         modifier = modifier,
