@@ -8,9 +8,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
-import android.widget.Toast
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import com.example.myfirebase.R
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -28,8 +26,11 @@ fun EditSiswaScreen(
     viewModel: EditViewModel = viewModel(factory = PenyediaViewModel.Factory)
 ) {
     val coroutineScope = rememberCoroutineScope()
-    val context = LocalContext.current
-    val pesanGagal = stringResource(R.string.gagal_simpan)
+
+    viewModel.pesanError?.let { pesan ->
+        DialogPesanError(pesan = pesan, onDismiss = viewModel::clearPesanError)
+    }
+
     Scaffold(
         topBar = {
             SiswaTopAppBar(
@@ -48,11 +49,10 @@ fun EditSiswaScreen(
                 coroutineScope.launch {
                     if (viewModel.editSatuSiswa()) {
                         navigateBack()
-                    } else {
-                        Toast.makeText(context, pesanGagal, Toast.LENGTH_SHORT).show()
                     }
                 }
             },
+            submitLabel = stringResource(R.string.update),
             modifier = Modifier
                 .padding(innerPadding)
                 .verticalScroll(rememberScrollState())
