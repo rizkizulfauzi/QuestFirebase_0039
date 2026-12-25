@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.myfirebase.modeldata.Siswa
 import com.example.myfirebase.repositori.RepositorySiswa
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.IOException
 
@@ -20,12 +21,17 @@ class HomeViewModel(private val repositorySiswa: RepositorySiswa): ViewModel() {
     var statusUiSiswa: StatusUiSiswa by mutableStateOf(StatusUiSiswa.Loading)
         private set
 
+    private var tugasMemuat: Job? = null
+
     init{
         loadSiswa()
     }
 
+    /* Satu permintaan saja dalam satu waktu supaya daftar tidak berkedip
+       ketika init dan LifecycleEventEffect ON_RESUME memanggil load bersamaan */
     fun loadSiswa(){
-        viewModelScope.launch {
+        if (tugasMemuat?.isActive == true) return
+        tugasMemuat = viewModelScope.launch {
             statusUiSiswa = StatusUiSiswa.Loading
             statusUiSiswa = try {
                 StatusUiSiswa.Success(repositorySiswa.getDataSiswa())
