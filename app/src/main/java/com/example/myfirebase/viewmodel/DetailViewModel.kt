@@ -29,6 +29,14 @@ class DetailViewModel(
     var statusUIDetail: StatusUIDetail by mutableStateOf(StatusUIDetail.Loading)
         private set
 
+    /* Pesan kegagalan terakhir, ditampilkan sebagai dialog di layar detail */
+    var pesanError by mutableStateOf<String?>(null)
+        private set
+
+    fun clearPesanError() {
+        pesanError = null
+    }
+
     init {
         getSatuSiswa()
     }
@@ -42,6 +50,7 @@ class DetailViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                println("Gagal baca detail siswa : ${e.message}")
                 StatusUIDetail.Error
             }
         }
@@ -54,11 +63,16 @@ class DetailViewModel(
         if (sedangMenghapus || idSiswa == null) return false
         sedangMenghapus = true
         return try {
-            repositorySiswa.hapusSatuSiswa(idSiswa)
-            true
+            val terhapus = repositorySiswa.hapusSatuSiswa(idSiswa)
+            if (!terhapus) {
+                pesanError = "Data siswa tidak ditemukan di Firestore"
+            }
+            terhapus
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
+            println("Gagal hapus siswa : ${e.message}")
+            pesanError = "Gagal menghapus data: ${e.message}"
             false
         } finally {
             sedangMenghapus = false
