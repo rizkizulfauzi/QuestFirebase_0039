@@ -18,8 +18,8 @@ import com.example.myfirebase.view.route.DestinasiEntry
 import com.example.myfirebase.view.route.DestinasiHome
 
 @Composable
-fun DataSiswaApp(navController: NavHostController = rememberNavController(), modifier: Modifier) {
-    HostNavigasi(navController = navController)
+fun DataSiswaApp(modifier: Modifier = Modifier, navController: NavHostController = rememberNavController()) {
+    HostNavigasi(navController = navController, modifier = modifier)
 }
 
 @Composable
@@ -27,24 +27,22 @@ fun HostNavigasi(
     navController: NavHostController,
     modifier: Modifier = Modifier
 ) {
-    /* Kembali ke Home dan buang halaman lain dari back stack,
-       supaya Home membuat ViewModel baru dan memuat ulang data */
-    val kembaliKeHome: () -> Unit = {
-        navController.navigate(DestinasiHome.route) {
-            popUpTo(DestinasiHome.route) { inclusive = true }
-        }
-    }
-
-    NavHost(navController = navController, startDestination = DestinasiHome.route,
-        modifier = Modifier) {
+    NavHost(
+        navController = navController,
+        startDestination = DestinasiHome.route,
+        modifier = modifier
+    ) {
         composable(DestinasiHome.route) {
-            HomeScreen(navigateToItemEntry = { navController.navigate(DestinasiEntry.route) },
-                navigateToItemUpdate = {
-                    navController.navigate("${DestinasiDetail.route}/${it}")
-                })
+            HomeScreen(
+                navigateToItemEntry = { navController.navigate(DestinasiEntry.route) },
+                navigateToItemUpdate = { id ->
+                    navController.navigate("${DestinasiDetail.route}/$id")
+                }
+            )
         }
         composable(DestinasiEntry.route) {
-            EntrySiswaScreen(navigateBack = { navController.navigate(DestinasiHome.route) })
+            // Home memuat ulang data lewat LifecycleEventEffect ON_RESUME
+            EntrySiswaScreen(navigateBack = { navController.popBackStack() })
         }
         composable(
             DestinasiDetail.routeWithArgs,
@@ -53,9 +51,10 @@ fun HostNavigasi(
             })
         ) {
             DetailSiswaScreen(
-                navigateToEditItem = { navController.navigate("${DestinasiEdit.route}/$it") },
+                navigateToEditItem = { id -> navController.navigate("${DestinasiEdit.route}/$id") },
                 navigateBack = { navController.navigateUp() },
-                onDeleted = kembaliKeHome
+                // Setelah hapus, kembali ke daftar siswa yang otomatis di-refresh
+                onDeleted = { navController.popBackStack() }
             )
         }
         composable(
@@ -65,7 +64,8 @@ fun HostNavigasi(
             })
         ) {
             EditSiswaScreen(
-                navigateBack = kembaliKeHome,
+                // Setelah update, kembali ke detail yang otomatis di-refresh
+                navigateBack = { navController.popBackStack() },
                 onNavigateUp = { navController.navigateUp() }
             )
         }
